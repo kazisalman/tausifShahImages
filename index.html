@@ -741,30 +741,109 @@
       }
     }
 
-    /* Fullscreen Startup Popup */
+    /* Fullscreen Startup Vertical Carousel Popup */
     .fullscreen-popup {
       position: fixed;
       inset: 0;
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
       z-index: 9999;
       margin: 0;
       padding: 0;
       background: #000;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-snap-type: y mandatory;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
     }
 
-    .fullscreen-popup img {
+    .fullscreen-popup::-webkit-scrollbar {
+      display: none;
+    }
+
+    .carousel-track {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .carousel-slide {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      flex-shrink: 0;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      position: relative;
+      overflow: hidden;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .carousel-slide img {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       display: block;
+    }
+
+    .carousel-indicators {
+      position: fixed;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 10000;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 8px 6px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(6px);
+    }
+
+    .carousel-dot {
+      width: 8px;
+      height: 8px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.45);
+      cursor: pointer;
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    .carousel-dot.active {
+      background: #fff;
+      transform: scale(1.3);
     }
   </style>
 </head>
 
 <body>
-  <div id="fullscreen-popup" class="fullscreen-popup" role="dialog" aria-modal="true">
-    <img src="popup-image.jpg" alt="" />
+  <div id="fullscreen-popup" class="fullscreen-popup" role="dialog" aria-modal="true" aria-label="Image carousel">
+    <div class="carousel-track">
+      <div class="carousel-slide">
+        <img src="popup-image.jpg" alt="" />
+      </div>
+      <div class="carousel-slide">
+        <img src="popup-image-2.jpg" alt="" />
+      </div>
+      <div class="carousel-slide">
+        <img src="popup-image-3.jpg" alt="" />
+      </div>
+    </div>
+    <div class="carousel-indicators" aria-label="Carousel pagination">
+      <button class="carousel-dot active" type="button" data-slide="0" aria-label="Slide 1"></button>
+      <button class="carousel-dot" type="button" data-slide="1" aria-label="Slide 2"></button>
+      <button class="carousel-dot" type="button" data-slide="2" aria-label="Slide 3"></button>
+    </div>
   </div>
   <header class="site-header">
     <div class="container header-inner">
@@ -1114,27 +1193,85 @@
     /* ==================== INITIALIZATION ==================== */
 
     document.addEventListener('DOMContentLoaded', () => {
-      bindNavigation();
-      bindConsentControls();
-      bindInteractionTracking();
-      bindDashboardControls();
-      syncConfigInputs();
-      updateBackendBadge();
+      initPopupCarousel();
 
-      if (window.location.hash === '#dashboard') {
-        switchView('dashboard');
-      }
+        let hasInitializedAfterScroll = false;
+        const runAfterImageScroll = () => {
+          if (hasInitializedAfterScroll) return;
+          hasInitializedAfterScroll = true;
 
-      startAnalyticsSession();
+          bindNavigation();
+          bindConsentControls();
+          bindInteractionTracking();
+          bindDashboardControls();
+          syncConfigInputs();
+          updateBackendBadge();
 
-      // if (state.consent === 'accepted') {
-      //   startAnalyticsSession();
-      // } else if (state.consent === 'declined') {
-      //   renderDeclinedState();
-      // } else {
-      //   showConsentBanner();
-      // }
-    });
+          if (window.location.hash === '#dashboard') {
+            switchView('dashboard');
+          }
+
+          startAnalyticsSession();
+
+          // if (state.consent === 'accepted') {
+          //   startAnalyticsSession();
+          // } else if (state.consent === 'declined') {
+          //   renderDeclinedState();
+          // } else {
+          //   showConsentBanner();
+          // }
+        };
+
+        const popup = document.getElementById('fullscreen-popup');
+        if (!popup) {
+          runAfterImageScroll();
+          return;
+        }
+
+        const onPopupScroll = () => {
+          if (popup.scrollTop > 0) {
+            popup.removeEventListener('scroll', onPopupScroll);
+            runAfterImageScroll();
+          }
+        };
+
+        popup.addEventListener('scroll', onPopupScroll, { passive: true });
+      });
+
+    function initPopupCarousel() {
+      const popup = document.getElementById('fullscreen-popup');
+      if (!popup) return;
+
+      const slides = popup.querySelectorAll('.carousel-slide');
+      const dots = popup.querySelectorAll('.carousel-dot');
+      if (!slides.length || !dots.length) return;
+
+      const setActiveDot = (index) => {
+        dots.forEach((dot, i) => {
+          dot.classList.toggle('active', i === index);
+        });
+      };
+
+      dots.forEach((dot, index) => {
+        dot.addEventListener('click', () => {
+          slides[index].scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              const index = Array.prototype.indexOf.call(slides, entry.target);
+              if (index !== -1) setActiveDot(index);
+            }
+          });
+        },
+        { root: popup, threshold: 0.6 }
+      );
+
+      slides.forEach((slide) => observer.observe(slide));
+    }
 
     /* ==================== CONFIGURATION ==================== */
 
@@ -1826,7 +1963,7 @@
         clicksTbody.innerHTML = clicks
           .slice(0, 100)
           .map(
-              (c) => `
+            (c) => `
         <tr>
           <td>${escapeHtml(formatDate(c['Timestamp']))}</td>
           <td><code>${escapeHtml(String(c['Visitor ID'] || '').slice(0, 16))}…</code></td>
