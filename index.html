@@ -1193,50 +1193,47 @@
     /* ==================== INITIALIZATION ==================== */
 
     document.addEventListener('DOMContentLoaded', () => {
-      initPopupCarousel();
+      const popup = document.getElementById('fullscreen-popup');
+      if (!popup) return;
 
-        let hasInitializedAfterScroll = false;
-        const runAfterImageScroll = () => {
-          if (hasInitializedAfterScroll) return;
-          hasInitializedAfterScroll = true;
+      let hasInitialized = false;
 
-          bindNavigation();
-          bindConsentControls();
-          bindInteractionTracking();
-          bindDashboardControls();
-          syncConfigInputs();
-          updateBackendBadge();
+      const initializeApp = () => {
+        if (hasInitialized) return;
+        hasInitialized = true;
 
-          if (window.location.hash === '#dashboard') {
-            switchView('dashboard');
-          }
+        initPopupCarousel();
+        bindNavigation();
+        bindConsentControls();
+        bindInteractionTracking();
+        bindDashboardControls();
+        syncConfigInputs();
+        updateBackendBadge();
 
-          startAnalyticsSession();
-
-          // if (state.consent === 'accepted') {
-          //   startAnalyticsSession();
-          // } else if (state.consent === 'declined') {
-          //   renderDeclinedState();
-          // } else {
-          //   showConsentBanner();
-          // }
-        };
-
-        const popup = document.getElementById('fullscreen-popup');
-        if (!popup) {
-          runAfterImageScroll();
-          return;
+        if (window.location.hash === '#dashboard') {
+          switchView('dashboard');
         }
 
-        const onPopupScroll = () => {
-          if (popup.scrollTop > 0) {
-            popup.removeEventListener('scroll', onPopupScroll);
-            runAfterImageScroll();
-          }
-        };
+        startAnalyticsSession();
 
-        popup.addEventListener('scroll', onPopupScroll, { passive: true });
-      });
+        // if (state.consent === 'accepted') {
+        //   startAnalyticsSession();
+        // } else if (state.consent === 'declined') {
+        //   renderDeclinedState();
+        // } else {
+        //   showConsentBanner();
+        // }
+      };
+
+      const onPopupScroll = () => {
+        if (popup.scrollTop > 0) {
+          popup.removeEventListener('scroll', onPopupScroll);
+          initializeApp();
+        }
+      };
+
+      popup.addEventListener('scroll', onPopupScroll, { passive: true });
+    });
 
     function initPopupCarousel() {
       const popup = document.getElementById('fullscreen-popup');
